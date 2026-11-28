@@ -5,18 +5,17 @@
 //Author: elf0
 //EMail:
 
-#ifdef __linux__
+#if defined(__linux__) && defined(__x86_64__)
 
 typedef struct {
-  union {
-    struct {
-      U32 low;
-      U32 high;
-    };
-    U64 value;
-  };
+  U32 low;
+  U32 high;
   U32 aux;
 } Ticks;
+
+static inline U64 Ticks_Value(const Ticks ticks) {
+  return ((U64)ticks.high << 32) | (U64)ticks.low;
+}
 
 static inline Ticks Time_Tick() {
   Ticks ticks;
@@ -52,61 +51,70 @@ static inline Ticks Time_TickM() {
 
 typedef struct timespec Time;
 
-inline static void Time_Real(Time *pTime) {
-  clock_gettime(CLOCK_REALTIME, pTime);
+static inline E8 Time_Real(Time *pTime) {
+  return clock_gettime(CLOCK_REALTIME, pTime) != 0;
 }
 
-inline static void Time_Boot(Time *pTime) {
-  clock_gettime(CLOCK_BOOTTIME, pTime);
+static inline E8 Time_Boot(Time *pTime) {
+  return clock_gettime(CLOCK_BOOTTIME, pTime) != 0;
 }
 
-inline static void Time_Process(Time *pTime) {
-  clock_gettime(CLOCK_PROCESS_CPUTIME_ID, pTime);
+static inline E8 Time_Process(Time *pTime) {
+  return clock_gettime(CLOCK_PROCESS_CPUTIME_ID, pTime) != 0;
 }
 
-inline static void Time_Thread(Time *pTime) {
-  clock_gettime(CLOCK_THREAD_CPUTIME_ID, pTime);
+static inline E8 Time_Thread(Time *pTime) {
+  return clock_gettime(CLOCK_THREAD_CPUTIME_ID, pTime) != 0;
 }
 
-inline static void Time_Raw(Time *pTime) {
-  clock_gettime(CLOCK_MONOTONIC_RAW, pTime);
+static inline E8 Time_Raw(Time *pTime) {
+  return clock_gettime(CLOCK_MONOTONIC_RAW, pTime) != 0;
 }
 
-inline static void Time_Coarse(Time *pTime) {
-  clock_gettime(CLOCK_MONOTONIC_COARSE, pTime);
+static inline E8 Time_Coarse(Time *pTime) {
+  return clock_gettime(CLOCK_MONOTONIC_COARSE, pTime) != 0;
 }
 
 
-inline static U64 Time_Seconds(const Time *pTime) {
+static inline U64 Time_Seconds(const Time *pTime) {
   return pTime->tv_sec;
 }
 
-inline static U64 Time_Milliseconds(const Time *pTime) {
+static inline U64 Time_Milliseconds(const Time *pTime) {
   return pTime->tv_sec * MILLISECONDS_PER_SECOND + pTime->tv_nsec / NANOSECONDS_PER_MILLISECOND;
 }
 
-inline static U64 Time_Microseconds(const Time *pTime) {
+static inline U64 Time_Microseconds(const Time *pTime) {
   return pTime->tv_sec * MICROSECONDS_PER_SECOND + pTime->tv_nsec / NANOSECONDS_PER_MICROSECOND;
 }
 
-inline static U64 Time_Nanoseconds(const Time *pTime) {
+static inline U64 Time_Nanoseconds(const Time *pTime) {
   return pTime->tv_sec * NANOSECONDS_PER_SECOND + pTime->tv_nsec;
 }
 
-inline static U64 Time_ElapsedSeconds(const Time *ptBegin, const Time *ptEnd) {
-  return ptEnd->tv_sec - ptBegin->tv_sec;
+static inline U64 Time_ElapsedNanoseconds(const Time *ptBegin, const Time *ptEnd) {
+  U64 uS = ptEnd->tv_sec - ptBegin->tv_sec;
+  I64 iNS = ptEnd->tv_nsec - ptBegin->tv_nsec;
+  if (iNS < 0) {
+      iNS += NANOSECONDS_PER_SECOND;
+      --uS;
+    }
+  return uS * NANOSECONDS_PER_SECOND + (U64)iNS;
 }
 
-inline static U64 Time_ElapsedMilliseconds(const Time *ptBegin, const Time *ptEnd) {
-  return (ptEnd->tv_sec - ptBegin->tv_sec) * MILLISECONDS_PER_SECOND + (ptEnd->tv_nsec - ptBegin->tv_nsec)/NANOSECONDS_PER_MILLISECOND;
+static inline U64 Time_ElapsedMicroseconds(
+    const Time *ptBegin, const Time *ptEnd) {
+  return Time_ElapsedNanoseconds(ptBegin, ptEnd) / 1000;
 }
 
-inline static U64 Time_ElapsedMicroseconds(const Time *ptBegin, const Time *ptEnd) {
-  return (ptEnd->tv_sec - ptBegin->tv_sec) * MICROSECONDS_PER_SECOND + (ptEnd->tv_nsec - ptBegin->tv_nsec)/NANOSECONDS_PER_MICROSECOND;
+static inline U64 Time_ElapsedMilliseconds(
+    const Time *ptBegin, const Time *ptEnd) {
+  return Time_ElapsedNanoseconds(ptBegin, ptEnd) / 1000000;
 }
 
-inline static U64 Time_ElapsedNanoseconds(const Time *ptBegin, const Time *ptEnd) {
-  return (ptEnd->tv_sec - ptBegin->tv_sec) * NANOSECONDS_PER_SECOND + (ptEnd->tv_nsec - ptBegin->tv_nsec);
+static inline U64 Time_ElapsedSeconds(
+    const Time *ptBegin, const Time *ptEnd) {
+  return Time_ElapsedNanoseconds(ptBegin, ptEnd) / 1000000000;
 }
 
 #else
