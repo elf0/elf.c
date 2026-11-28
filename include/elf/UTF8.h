@@ -157,7 +157,7 @@ inline static C32 UTF8_ReadTail(C32 cHead, const C **ppTail) {
 }
 
 //caller must input valid utf-8 string
-C32 UTF8_Read1(const C8 **ppString) {
+inline static C32 UTF8_Read1(const C8 **ppString) {
   C32 c32;
   const C8 *p = *ppString;
   C8 c = *p++;
@@ -210,7 +210,7 @@ C32 UTF8_Read1(const C8 **ppString) {
   return c32;
 }
 
-C32 UTF8_Read3(const C8 **ppString) {
+inline static C32 UTF8_Read3(const C8 **ppString) {
   C32 c32;
   const C8 *p = *ppString;
   C8 c = *p++;
